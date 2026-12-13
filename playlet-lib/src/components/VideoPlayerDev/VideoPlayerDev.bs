@@ -790,10 +790,10 @@ function ToggleBookmarkShortcut() as void
     ' can re-enter its content-change observer while the player is routing the same remote press.
     m.bookmarkShortcutBusy = true
     if m.bookmarked
-        m.bookmarksService.RemoveBookmark(videoId)
+        m.bookmarksService@.RemoveBookmark(videoId)
         m.bookmarked = false
     else
-        m.bookmarksService.AddVideoBookmark(videoId, Tr(Locale.Feed.Videos))
+        m.bookmarksService@.AddVideoBookmark(videoId, Tr(Locale.Feed.Videos))
         m.bookmarked = true
     end if
     m.bookmarkShortcutBusy = false
