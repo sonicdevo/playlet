@@ -53,12 +53,12 @@
                 iconUri="pkg:/images/icons/player/chapters.png" iconSize="29" visible="false" />
             <VideoPlayerButton id="BookmarkButton"
                 iconUri="pkg:/images/icons/player/bookmark.png" iconSize="29" visible="false" />
-            <Rectangle id="CaptionsButton" width="58" height="42" color="0x3C3C3CFF" visible="false">
-                <Label id="CaptionsButtonLabel" text="CC" width="58" height="42"
+            <Rectangle id="CaptionsButton" width="46" height="42" color="0x3C3C3CFF" visible="false">
+                <Label id="CaptionsButtonLabel" text="CC" width="46" height="42"
                     font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
             </Rectangle>
-            <Rectangle id="SpeedButton" width="120" height="42" color="0x3C3C3CFF" visible="false">
-                <Label id="SpeedButtonLabel" width="120" height="42"
+            <Rectangle id="SpeedButton" width="68" height="42" color="0x3C3C3CFF" visible="false">
+                <Label id="SpeedButtonLabel" width="68" height="42"
                     font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
             </Rectangle>
             <VideoPlayerButton id="MinimizeButton"

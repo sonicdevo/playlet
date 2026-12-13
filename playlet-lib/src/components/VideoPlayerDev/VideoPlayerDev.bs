@@ -78,6 +78,7 @@ function Initialize()
     m.showFullScreenHint = false
     m.focusTarget = PlayerCoordinatorLogic.FocusTarget.Bar
     m.focusedButton = 0
+    m.channelReturnButton = 0
     m.armedTimerId = TransportController.Timer.None ' which module timer the single transportTimer holds
     m.lastCommitSeq = 0
     m.lastFinishSeq = 0
@@ -114,6 +115,7 @@ function Initialize()
     m.speedVideoReady = false
     m.speedOptions = ["0.5", "0.75", "1", "1.25", "1.5", "1.75", "2"]
     m.bookmarked = false
+    m.bookmarkShortcutBusy = false
     m.captionsAvailable = true
     m.sidePanelMatte = m.top.findNode("sidePanelMatte")
     m.sidePanelActive = false
@@ -460,6 +462,7 @@ function OnKeyEvent(key as string, press as boolean) as boolean
         end if
         if m.focusTarget = PlayerCoordinatorLogic.FocusTarget.Channel
             if key = RemoteKeys.Down
+                m.focusedButton = PlayerCoordinatorLogic.ClampButtonIndex(m.channelReturnButton, m.buttonRow.buttonCount)
                 SetFocusTarget(PlayerCoordinatorLogic.FocusTarget.Buttons)
                 return true
             else if key = RemoteKeys.Ok
@@ -470,10 +473,11 @@ function OnKeyEvent(key as string, press as boolean) as boolean
                 return true
             end if
         else if key = RemoteKeys.Up and m.focusTarget = PlayerCoordinatorLogic.FocusTarget.Buttons and m.channelId <> ""
-            if m.focusedButton = PlayerCoordinatorLogic.PlayerButton.Description or m.buttonRow.descriptionPreview = ""
-                SetFocusTarget(PlayerCoordinatorLogic.FocusTarget.Channel)
-                return true
-            end if
+            ' The channel link is the tier above every shortcut. Remember the exact shortcut so Down returns
+            ' to the same control instead of resetting the row to its first item.
+            m.channelReturnButton = m.focusedButton
+            SetFocusTarget(PlayerCoordinatorLogic.FocusTarget.Channel)
+            return true
         end if
         ' Up/Down move between the two tiers; a no-op at the ends is still consumed — Up at the top tier
         ' (the buttons) pulses the focused button so the press visibly lands somewhere.
@@ -775,25 +779,33 @@ function SyncCaptionShortcut() as void
 end function
 
 function ToggleBookmarkShortcut() as void
-    if m.bookmarksService = invalid or m.top.content = invalid or not m.top.content.HasField("videoId")
+    if m.bookmarkShortcutBusy or m.bookmarksService = invalid or m.top.content = invalid or not m.top.content.HasField("videoId")
         return
     end if
     videoId = ValidString(m.top.content.videoId)
     if videoId = ""
         return
     end if
-    if m.bookmarksService.content.findNode(videoId) <> invalid
+    ' Use the already-synchronized state here. Searching/mutating the service tree again during an OK event
+    ' can re-enter its content-change observer while the player is routing the same remote press.
+    m.bookmarkShortcutBusy = true
+    if m.bookmarked
         m.bookmarksService.RemoveBookmark(videoId)
         m.bookmarked = false
     else
         m.bookmarksService.AddVideoBookmark(videoId, Tr(Locale.Feed.Videos))
         m.bookmarked = true
     end if
+    m.bookmarkShortcutBusy = false
     m.buttonRow.bookmarked = m.bookmarked
+    SyncFocus()
     ArmAutoHide()
 end function
 
 function SyncBookmarkShortcut() as void
+    if m.bookmarkShortcutBusy
+        return
+    end if
     if m.bookmarksService = invalid or m.top.content = invalid or not m.top.content.HasField("videoId")
         m.buttonRow.bookmarkAvailable = false
         return
