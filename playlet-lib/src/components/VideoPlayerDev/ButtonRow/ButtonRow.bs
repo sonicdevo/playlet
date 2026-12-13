@@ -58,46 +58,43 @@ function LayoutClusters() as void
     LayoutButtons(m.centerCluster)
     m.centerCluster.translation = [SCREEN_CENTER_X - ClusterWidth(m.centerCluster) / 2, ROW_Y]
     m.chaptersButton.visible = m.top.hasChapters
-    m.chaptersButton.translation = [BUTTON_WIDTH + BUTTON_SPACING, 0]
-    rightWidth = BUTTON_WIDTH
     buttonCount = m.buttons.Count()
     if m.top.hasChapters
-        rightWidth += BUTTON_SPACING + BUTTON_WIDTH
         buttonCount += 1
     end if
     m.commentsButton.visible = m.top.hasComments
     if m.top.hasComments
-        m.commentsButton.translation = [rightWidth + BUTTON_SPACING, 0]
-        rightWidth += BUTTON_SPACING + BUTTON_WIDTH
         buttonCount += 1
     end if
     m.speedLabel.text = m.top.speedText
     m.speedButton.visible = m.top.speedText <> ""
     if m.speedButton.visible
-        m.speedButton.translation = [rightWidth + BUTTON_SPACING, 0]
-        rightWidth += BUTTON_SPACING + m.speedButton.width
         buttonCount += 1
     end if
     m.captionsButton.visible = true
     if m.captionsButton.visible
-        m.captionsButton.translation = [rightWidth + BUTTON_SPACING, 0]
-        rightWidth += BUTTON_SPACING + m.captionsButton.width
         buttonCount += 1
     end if
     m.bookmarkButton.visible = m.top.bookmarkAvailable
     if m.bookmarkButton.visible
-        m.bookmarkButton.translation = [rightWidth + BUTTON_SPACING, 0]
-        rightWidth += BUTTON_SPACING + BUTTON_WIDTH
         buttonCount += 1
     end if
+    LayoutButtons(m.rightCluster)
+    rightWidth = ClusterWidth(m.rightCluster)
     m.rightCluster.translation = [TRACKBAR_RIGHT_X - rightWidth, ROW_Y]
     m.top.buttonCount = buttonCount
     Repaint()
 end function
 
 function LayoutButtons(cluster as object) as void
+    x = 0
     for i = 0 to cluster.getChildCount() - 1
-        cluster.getChild(i).translation = [i * (BUTTON_WIDTH + BUTTON_SPACING), 0]
+        button = cluster.getChild(i)
+        if not button.visible
+            continue for
+        end if
+        button.translation = [x, 0]
+        x += ButtonWidth(button) + BUTTON_SPACING
     end for
 end function
 
@@ -106,7 +103,27 @@ function ClusterWidth(cluster as object) as integer
     if n <= 0
         return 0
     end if
-    return n * BUTTON_WIDTH + (n - 1) * BUTTON_SPACING
+    width = 0
+    visibleCount = 0
+    for i = 0 to n - 1
+        button = cluster.getChild(i)
+        if not button.visible
+            continue for
+        end if
+        if visibleCount > 0
+            width += BUTTON_SPACING
+        end if
+        width += ButtonWidth(button)
+        visibleCount += 1
+    end for
+    return width
+end function
+
+function ButtonWidth(button as object) as integer
+    if button.hasField("width") and button.width > 0
+        return button.width
+    end if
+    return BUTTON_WIDTH
 end function
 
 function Repaint() as void
@@ -135,56 +152,31 @@ function Repaint() as void
     for i = 0 to m.buttons.Count() - 1
         m.buttons[i].focused = m.top.rowFocused and i = m.top.focusedIndex
     end for
-    if m.top.hasChapters and m.top.rowFocused and m.top.focusedIndex = m.buttons.Count()
+    if m.top.hasChapters and m.top.rowFocused and m.top.focusedIndex = ChaptersIndex()
         m.chaptersButton.focused = true
     else
         m.chaptersButton.focused = false
     end if
-    commentsFocusIndex = m.buttons.Count()
-    if m.top.hasChapters
-        commentsFocusIndex += 1
-    end if
-    if m.top.hasComments and m.top.rowFocused and m.top.focusedIndex = commentsFocusIndex
+    if m.top.hasComments and m.top.rowFocused and m.top.focusedIndex = CommentsIndex()
         m.commentsButton.focused = true
     else
         m.commentsButton.focused = false
     end if
-    speedFocusIndex = m.buttons.Count()
-    if m.top.hasChapters
-        speedFocusIndex += 1
-    end if
-    if m.top.hasComments
-        speedFocusIndex += 1
-    end if
-    if m.speedButton.visible and m.top.rowFocused and m.top.focusedIndex = speedFocusIndex
+    if m.speedButton.visible and m.top.rowFocused and m.top.focusedIndex = SpeedIndex()
         m.speedButton.color = &hDDDDDDFF
         m.speedLabel.color = &h262626FF
     else
         m.speedButton.color = &h3C3C3CFF
         m.speedLabel.color = &hDDDDDDFF
     end if
-    captionsFocusIndex = m.buttons.Count()
-    if m.top.hasChapters
-        captionsFocusIndex += 1
-    end if
-    if m.top.hasComments
-        captionsFocusIndex += 1
-    end if
-    if m.speedButton.visible
-        captionsFocusIndex += 1
-    end if
-    if m.top.rowFocused and m.top.focusedIndex = captionsFocusIndex
+    if m.top.rowFocused and m.top.focusedIndex = CaptionsIndex()
         m.captionsButton.color = &hDDDDDDFF
         m.captionsLabel.color = &h262626FF
     else
         m.captionsButton.color = &h3C3C3CFF
         m.captionsLabel.color = &hDDDDDDFF
     end if
-    bookmarkFocusIndex = captionsFocusIndex
-    if m.captionsButton.visible
-        bookmarkFocusIndex += 1
-    end if
-    if m.top.rowFocused and m.top.focusedIndex = bookmarkFocusIndex
+    if m.top.rowFocused and m.top.focusedIndex = BookmarkIndex()
         m.bookmarkButton.focused = true
     else
         m.bookmarkButton.focused = false
@@ -217,27 +209,26 @@ function FocusLabelFor(index as integer) as string
 end function
 
 function CommentsIndex() as integer
-    index = m.top.buttonCount - 1
-    if m.top.bookmarkAvailable
-        index -= 1
-    end if
-    index -= 1
-    if m.top.speedText <> ""
-        index -= 1
-    end if
-    return index
+    return m.buttons.Count()
 end function
 
 function SpeedIndex() as integer
-    index = m.top.buttonCount - 1
-    if m.top.bookmarkAvailable
-        index -= 1
+    index = CaptionsIndex() + 1
+    if m.top.hasChapters
+        index += 1
     end if
-    index -= 1
     return index
 end function
 
 function CaptionsIndex() as integer
+    index = CommentsIndex()
+    if m.top.hasComments
+        index += 1
+    end if
+    return index
+end function
+
+function BookmarkIndex() as integer
     index = SpeedIndex()
     if m.top.speedText <> ""
         index += 1
@@ -245,6 +236,7 @@ function CaptionsIndex() as integer
     return index
 end function
 
-function BookmarkIndex() as integer
-    return m.top.buttonCount - 1
+function ChaptersIndex() as integer
+    index = CaptionsIndex() + 1
+    return index
 end function

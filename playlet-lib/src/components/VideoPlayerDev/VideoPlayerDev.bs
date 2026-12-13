@@ -194,6 +194,7 @@ function OnNodeReady()
 
     m.container.observeFieldScoped("fullscreen", FuncName(OnFullScreenChange))
     m.top.ObserveField("state", FuncName(OnVideoState))
+    m.top.ObserveField("content", FuncName(SyncBookmarkShortcut))
     if m.top.HasField("globalCaptionMode")
         m.top.ObserveField("globalCaptionMode", FuncName(SyncCaptionShortcut))
     end if
@@ -701,7 +702,7 @@ function ActivateButton(index as integer) as void
         end if
         m.autoHide.control = "stop"
         m.commentsPanel.CallFunc("Open", m.top.content.videoId, m.jobQueue, instance)
-    else if index = PlayerCoordinatorLogic.PlayerButton.Chapters
+    else if index = ChaptersButtonIndex()
         OpenChapterPanel()
     else if index = CaptionsButtonIndex()
         ToggleCaptionsShortcut()
@@ -712,27 +713,26 @@ function ActivateButton(index as integer) as void
 end function
 
 function CommentsButtonIndex() as integer
-    index = m.buttonRow.buttonCount - 1
-    if m.buttonRow.bookmarkAvailable
-        index -= 1
-    end if
-    index -= 1
-    if m.buttonRow.speedText <> ""
-        index -= 1
-    end if
-    return index
+    return 2
 end function
 
 function SpeedButtonIndex() as integer
-    index = m.buttonRow.buttonCount - 1
-    if m.buttonRow.bookmarkAvailable
-        index -= 1
+    index = CaptionsButtonIndex() + 1
+    if m.buttonRow.hasChapters
+        index += 1
     end if
-    index -= 1
     return index
 end function
 
 function CaptionsButtonIndex() as integer
+    index = CommentsButtonIndex()
+    if m.buttonRow.hasComments
+        index += 1
+    end if
+    return index
+end function
+
+function BookmarkButtonIndex() as integer
     index = SpeedButtonIndex()
     if m.buttonRow.speedText <> ""
         index += 1
@@ -740,8 +740,8 @@ function CaptionsButtonIndex() as integer
     return index
 end function
 
-function BookmarkButtonIndex() as integer
-    return m.buttonRow.buttonCount - 1
+function ChaptersButtonIndex() as integer
+    return CaptionsButtonIndex() + 1
 end function
 
 function ToggleCaptionsShortcut() as void
@@ -1635,6 +1635,7 @@ function StartVideoContentJob(videoContentNode as object)
     end if
 
     m.top.content = videoContentNode
+    SyncBookmarkShortcut()
     m.top.content.ObserveField("title", FuncName(OnContentMetaChange))
     m.top.content.ObserveField("secondaryTitle", FuncName(OnContentMetaChange))
     UpdateOverlayMeta()
