@@ -35,8 +35,8 @@
             vertAlign="center" font="font:SmallestBoldSystemFont" visible="false" />
         <Label id="ControlFocusLabel" translation="[700,507]" width="512" height="30"
             horizAlign="right" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xDDDDDDFF" visible="false" />
-        <Rectangle id="DescriptionButton" translation="[68,540]" width="505" height="78" color="0x3C3C3CFF" visible="false">
-            <Label id="DescriptionButtonLabel" translation="[14,0]" width="477" height="78"
+        <Rectangle id="DescriptionButton" translation="[68,536]" width="505" height="86" color="0x3C3C3CFF" visible="false">
+            <Label id="DescriptionButtonLabel" translation="[14,0]" width="477" height="86"
                 wrap="true" maxLines="3" vertAlign="center" font="font:SmallestSystemFont" color="0xDDDDDDFF" />
         </Rectangle>
         <!-- play/pause, centered on screen (x=640). -->
