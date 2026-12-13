@@ -21,6 +21,9 @@
         <field id="speedText" type="string" />
         <field id="hasComments" type="boolean" value="false" />
         <field id="hasChapters" type="boolean" value="false" />
+        <field id="captionsEnabled" type="boolean" value="false" />
+        <field id="bookmarkAvailable" type="boolean" value="false" />
+        <field id="bookmarked" type="boolean" value="false" />
         <field id="buttonCount" type="integer" value="0" /> <!-- read-only: set in Init from m.buttons -->
         <!-- pulse the focused button's scale nudge (a press that couldn't move focus: Left/Right clamped at
              the row's ends, Up at the top tier). -->
@@ -53,6 +56,14 @@
             </Rectangle>
             <Rectangle id="SpeedButton" width="120" height="42" color="0x3C3C3CFF" visible="false">
                 <Label id="SpeedButtonLabel" width="120" height="42"
+                    font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
+            </Rectangle>
+            <Rectangle id="CaptionsButton" width="100" height="42" color="0x3C3C3CFF" visible="false">
+                <Label id="CaptionsButtonLabel" text="CC" width="100" height="42"
+                    font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
+            </Rectangle>
+            <Rectangle id="BookmarkButton" width="120" height="42" color="0x3C3C3CFF" visible="false">
+                <Label id="BookmarkButtonLabel" text="Bookmark" width="120" height="42"
                     font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
             </Rectangle>
         </Group>

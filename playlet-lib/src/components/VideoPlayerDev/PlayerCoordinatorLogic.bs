@@ -51,6 +51,10 @@ namespace PlayerCoordinatorLogic
         PlayPause = 0
         Minimize = 1
         Chapters = 2
+        Comments = 3
+        PlaybackSpeed = 4
+        Captions = 5
+        Bookmark = 6
     end enum
 
     ' The two focus targets above/at the trackbar: the bar itself (Left/Right scrub, the cursor grows) and the

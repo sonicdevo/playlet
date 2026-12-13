@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 21917)
+Total output lines: 2093
+
 import "pkg:/components/ChannelView/ChannelUtils.bs"
 import "pkg:/components/ContentNode/ProfileContentAuthTokenUtils.types.bs"
 import "pkg:/components/Dialog/DialogUtils.bs"
@@ -113,6 +116,8 @@ function Initialize()
     m.speedPanel = m.top.findNode("speedPanel")
     m.speedVideoReady = false
     m.speedOptions = ["0.5", "0.75", "1", "1.25", "1.5", "1.75", "2"]
+    m.bookmarked = false
+    m.captionsAvailable = true
     m.sidePanelMatte = m.top.findNode("sidePanelMatte")
     m.sidePanelActive = false
     for each panel in [m.chapterPanel, m.commentsPanel]
@@ -192,6 +197,14 @@ function OnNodeReady()
 
     m.container.observeFieldScoped("fullscreen", FuncName(OnFullScreenChange))
     m.top.ObserveField("state", FuncName(OnVideoState))
+    if m.top.HasField("globalCaptionMode")
+        m.top.ObserveField("globalCaptionMode", FuncName(SyncCaptionShortcut))
+    end if
+    if m.bookmarksService <> invalid
+        m.bookmarksService.ObserveFieldScoped("contentChange", FuncName(SyncBookmarkShortcut))
+    end if
+    SyncCaptionShortcut()
+    SyncBookmarkShortcut()
     if m.top.HasField("playbackSpeed")
         m.top.ObserveField("playbackSpeed", FuncName(SyncSpeedButton))
     end if
@@ -682,7 +695,7 @@ function ActivateButton(index as integer) as void
             m.descriptionPanel.CallFunc("ResetScroll")
             m.descriptionPanel.visible = true
         end if
-    else if m.buttonRow.speedText <> "" and index = m.buttonRow.buttonCount - 1
+    else if m.buttonRow.speedText <> "" and index = SpeedButtonIndex()
         OpenSpeedPanel()
     else if m.buttonRow.hasComments and index = CommentsButtonIndex()
         instance = ""
@@ -693,16 +706,98 @@ function ActivateButton(index as integer) as void
         m.commentsPanel.CallFunc("Open", m.top.content.videoId, m.jobQueue, instance)
     else if index = PlayerCoordinatorLogic.PlayerButton.Chapters
         OpenChapterPanel()
+    else if index = CaptionsButtonIndex()
+        ToggleCaptionsShortcut()
+    else if index = BookmarkButtonIndex()
+        ToggleBookmarkShortcut()
     end if
     SyncFocus()
 end function
 
 function CommentsButtonIndex() as integer
     index = m.buttonRow.buttonCount - 1
+    if m.buttonRow.bookmarkAvailable
+        index -= 1
+    end if
+    index -= 1
     if m.buttonRow.speedText <> ""
         index -= 1
     end if
     return index
+end function
+
+function SpeedButtonIndex() as integer
+    index = m.buttonRow.buttonCount - 1
+    if m.buttonRow.bookmarkAvailable
+        index -= 1
+    end if
+    index -= 1
+    return index
+end function
+
+function CaptionsButtonIndex() as integer
+    index = SpeedButtonIndex()
+    if m.buttonRow.speedText <> ""
+        index += 1
+    end if
+    return index
+end function
+
+function BookmarkButtonIndex() as integer
+    return m.buttonRow.buttonCount - 1
+end function
+
+function ToggleCaptionsShortcut() as void
+    if not m.top.HasField("globalCaptionMode")
+        return
+    end if
+    if m.top.globalCaptionMode = "Off"
+        m.top.globalCaptionMode = "On"
+    else
+        m.top.globalCaptionMode = "Off"
+    end if
+    SyncCaptionShortcut()
+    ArmAutoHide()
+end function
+
+function SyncCaptionShortcut() as void
+    if not m.top.HasField("globalCaptionMode")
+        m.buttonRow.captionsEnabled = false
+        return
+    end if
+    m.buttonRow.captionsEnabled = m.top.globalCaptionMode <> "Off"
+end function
+
+function ToggleBookmarkShortcut() as void
+    if m.bookmarksService = invalid or m.top.content = invalid or not m.top.content.HasField("videoId")
+        return
+    end if
+    videoId = ValidString(m.top.content.videoId)
+    if videoId = ""
+        return
+    end if
+    if m.bookmarksService.content.findNode(videoId) <> invalid
+        m.bookmarksService.RemoveBookmark(videoId)
+        m.bookmarked = false
+    else
+        m.bookmarksService.AddVideoBookmark(videoId, Tr(Locale.Feed.Videos))
+        m.bookmarked = true
+    end if
+    m.buttonRow.bookmarked = m.bookmarked
+    ArmAutoHide()
+end function
+
+function SyncBookmarkShortcut() as void
+    if m.bookmarksService = invalid or m.top.content = invalid or not m.top.content.HasField("videoId")
+        m.buttonRow.bookmarkAvailable = false
+        return
+    end if
+    videoId = ValidString(m.top.content.videoId)
+    m.buttonRow.bookmarkAvailable = videoId <> ""
+    if m.buttonRow.bookmarkAvailable
+        m.bookmarked = m.bookmarksService.content.findNode(videoId) <> invalid
+        m.buttonRow.bookmarked = m.bookmarked
+    end if
 end function
 
 function SyncSpeedButton() as void
@@ -836,187 +931,7 @@ function SetMinimizeTranslation(y as float) as void
     interp.keyValue = [[0, 0], [x / 2, y / 2], [x, y]]
 end function
 
-function SetDescription(description as string) as void
-    m.descriptionPanel.visible = false
-    m.descriptionPanel.text = description.Trim()
-    ' Collapse line breaks in the preview so short first lines do not waste its two rows.
-    preview = description.Replace(Chr(13), "").Replace(Chr(10), " ").Replace(Chr(9), " ").Trim()
-    m.buttonRow.descriptionPreview = preview
-    if preview = "" and m.focusedButton = PlayerCoordinatorLogic.PlayerButton.Description
-        m.focusedButton = PlayerCoordinatorLogic.PlayerButton.PlayPause
-        SyncFocus()
-    end if
-end function
-
-function SetChapters(chapters as object) as void
-    DismissChapterPanel()
-    m.chapters = chapters
-    m.trickPlayBar.chapters = chapters
-    m.buttonRow.hasChapters = chapters.Count() >= 2
-    m.focusedButton = PlayerCoordinatorLogic.ClampButtonIndex(m.focusedButton, m.buttonRow.buttonCount)
-    SyncFocus()
-end function
-
-function OpenChapterPanel() as void
-    if m.chapters.Count() < 2 or m.transport.isLive
-        return
-    end if
-
-    labels = []
-    activeIndex = 0
-    positionMs = Int(m.top.position * 1000)
-    for i = 0 to m.chapters.Count() - 1
-        chapter = m.chapters[i]
-        timestamp = TimeUtils.GetFormattedTime(chapter.startMs \ 1000)
-        if timestamp = ""
-            timestamp = "0:00"
-        end if
-        labels.Push(timestamp + "   " + chapter.title)
-        if chapter.startMs <= positionMs
-            activeIndex = i
-        end if
-    end for
-
-    m.autoHide.control = "stop"
-    m.chapterPanel.labels = labels
-    m.chapterPanel.selectedIndex = activeIndex
-    m.chapterPanel.visible = true
-end function
-
-function SelectChapter(index as integer) as void
-    if not m.chapterPanel.visible or index < 0 or index >= m.chapters.Count()
-        return
-    end if
-
-    seekSeconds = m.chapters[index].startMs / 1000.0
-    DismissChapterPanel()
-    m.top.setSeek = seekSeconds
-    ArmAutoHide()
-end function
-
-function SyncSidePanelLayout() as void
-    active = m.chapterPanel.visible or m.commentsPanel.visible
-    if active = m.sidePanelActive
-        return
-    end if
-
-    m.sidePanelActive = active
-    m.sidePanelMatte.visible = active
-    if active
-        m.minimize.control = "stop"
-        m.top.width = SIDE_PANEL_VIDEO_WIDTH
-        m.top.height = SIDE_PANEL_VIDEO_HEIGHT
-        m.top.translation = [0, SIDE_PANEL_VIDEO_TOP]
-        m.chrome.visible = false
-        m.largePause.cancel = true
-    else if m.container.fullscreen
-        rect = m.top.maxRect
-        m.top.width = rect.width
-        m.top.height = rect.height
-        m.top.translation = [rect.x, rect.y]
-        m.chrome.visible = m.chromeMode <> ChromeMode.Hidden
-        SyncFocus()
-    end if
-end function
-
-function DismissChapterPanel() as void
-    m.chapterPanel.visible = false
-end function
-
-' Push the focus state to the renderers. The button row highlights its focused button while the BUTTON tier
-' holds focus; the trackbar's cursor grows while the BAR tier holds focus. Both are gated on the chrome being
-' up, so nothing reads as focused while the chrome is hidden.
-function SyncFocus() as void
-    chromeShown = (m.chromeMode = ChromeMode.Shown or m.chromeMode = ChromeMode.FadingIn)
-    m.buttonRow.transportMode = m.transport.transportMode
-    m.buttonRow.rowFocused = chromeShown and (m.focusTarget = PlayerCoordinatorLogic.FocusTarget.Buttons)
-    channelFocused = chromeShown and (m.focusTarget = PlayerCoordinatorLogic.FocusTarget.Channel)
-    m.channelHighlight.visible = channelFocused
-    if channelFocused
-        m.channelTextMeasure.text = m.secondaryTitleLabel.text
-        padding = m.secondaryTitleLabel.translation[0] * 2
-        m.channelHighlight.width = MathUtils.Min(m.channelTextMeasure.boundingRect().width, m.secondaryTitleLabel.width) + padding
-        m.secondaryTitleLabel.color = &h202020FF
-    else
-        m.secondaryTitleLabel.color = &hFEFEFEFF
-    end if
-    m.buttonRow.focusedIndex = m.focusedButton
-    m.buttonRow.playing = (m.top.state = VideoState.Playing)
-    m.trickPlayBar.focused = chromeShown and (m.focusTarget = PlayerCoordinatorLogic.FocusTarget.Bar)
-end function
-
-'===============================================================================
-' Chrome — the coordinator owns the Chrome group fade as a unit.
-'===============================================================================
-' OK/Select in idle. Live: toggle chrome only (no pause). VOD: also a chrome toggle (Play is the pause key);
-' reveal -> auto-hide, shown -> hide.
-function ToggleChromeOrPause() as void
-    if m.chromeMode = ChromeMode.Shown or m.chromeMode = ChromeMode.FadingIn
-        HideChrome()
-    else
-        ShowChrome()
-    end if
-end function
-
-' VOD OK/Play in idle. Pause-from-playing pulses the LargePause trigger (the only trigger path) + reveals
-' chrome; resume cancels LargePause + hides chrome. The transport freeze-pause is a different code path and
-' never touches the trigger, so LargePause can't fire on a scrub/scan/live freeze.
-function TogglePlayPause() as void
-    m.repauseAfterSeek = false ' an explicit toggle overrides any pending re-pause
-    if m.top.state = VideoState.Playing
-        m.top.control = VideoControl.Pause
-        m.largePause.trigger = true
-        ShowChrome() ' the pause reveals the HUD
-    else
-        m.top.control = VideoControl.Resume
-        m.largePause.cancel = true
-        HideChrome()
-    end if
-end function
-
-' Minimize: reset any active transport to idle (clears the bif/glyph, stops the transport timer) and hide the
-' chrome, leaving the underlying play/pause state untouched.
-function MinimizeReset() as void
-    if m.transport.transportMode <> TransportController.Mode.Idle
-        m.transport.ResetTransport()
-        ApplyTransport() ' drains the timer-stop + pushes mode=idle so the bif/glyph self-hide
-    end if
-    HideChrome()
-end function
-
-' Reveal: unhide + fade-in 0.5s linear + (re)arm the 5s auto-hide. The fade-in fires once on a hidden->shown
-' transition; while already shown or mid fade-in, a repeat reveal (e.g. a second Left while the chrome is
-' coming up) must not restart the animation — it just refreshes the bar + re-arms auto-hide.
-function ShowChrome(instant = false as boolean) as void
-    ' no chrome at all while minimized.
-    if not m.container.fullscreen
-        return
-    end if
-    ' no chrome before the first frame either: the loading overlay (title + spinner) owns the screen, and the
-    ' bar would render placeholder facts (a VOD-shaped 0:00 bar that flips to the live layout when the content
-    ' facts land — visible flicker on an early reveal). Matches the stock player: no trickplay UI during load.
-    if not m.firstFrameSeen
-        return
-    end if
-    wasHidden = (m.chromeMode = ChromeMode.Hidden or m.chromeMode = ChromeMode.FadingOut)
-    m.chromeFadeOut.control = "stop"
-    m.chrome.visible = true
-    if wasHidden
-        if instant
-            ' transport-key reveal (scrub/scan): appear immediately, no fade, so the bar/thumbnails show the
-            ' moment you start seeking.
-            m.chromeFadeIn.control = "stop"
-            m.chrome.opacity = 1.0
-            m.chromeMode = ChromeMode.Shown
-        else
-            LogDebug("ShowChrome: fade-in (hidden->shown)")
-            m.chromeMode = ChromeMode.FadingIn
-            m.chromeFadeIn.control = "start"
-        end if
-        ' flash "● LIVE" briefly on an IDLE live reveal, then let the label swap to the offset M:SS when behind
-        ' the edge (signals "this is live"). Label only — the playhead is proportional to the real cursor
-        ' position. A transport-key reveal skips the hold: the user is seeking by the offset.
-        if m.transport.isLive and m.transport.transportMode = TransportController.Mode.Idle
+function SetDescription(de…1917 tokens truncated…and m.transport.transportMode = TransportController.Mode.Idle
             StartLiveBadgeHold()
         end if
     end if
@@ -1531,6 +1446,8 @@ function StartVideoContentJob(videoContentNode as object)
         m.top.playbackSpeed = 1.0
     end if
     SetVideoChannel("", "")
+    SyncCaptionShortcut()
+    SyncBookmarkShortcut()
     SetDescription("")
     m.commentsPanel.visible = false
     m.buttonRow.hasComments = false
