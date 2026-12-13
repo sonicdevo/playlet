@@ -18,19 +18,17 @@ function Init()
     m.descriptionHeading = m.top.findNode("DescriptionHeading")
     m.descriptionButton = m.top.findNode("DescriptionButton")
     m.descriptionLabel = m.top.findNode("DescriptionButtonLabel")
+    m.focusLabel = m.top.findNode("ControlFocusLabel")
     m.centerCluster = m.top.findNode("CenterCluster")
     m.rightCluster = m.top.findNode("RightCluster")
     m.chaptersButton = m.top.findNode("ChaptersButton")
-    m.chaptersLabel = m.top.findNode("ChaptersButtonLabel")
     m.commentsButton = m.top.findNode("CommentsButton")
-    m.commentsLabel = m.top.findNode("CommentsButtonLabel")
     m.top.ObserveField("hasChapters", FuncName(LayoutClusters))
     m.speedButton = m.top.findNode("SpeedButton")
     m.speedLabel = m.top.findNode("SpeedButtonLabel")
     m.captionsButton = m.top.findNode("CaptionsButton")
     m.captionsLabel = m.top.findNode("CaptionsButtonLabel")
     m.bookmarkButton = m.top.findNode("BookmarkButton")
-    m.bookmarkLabel = m.top.findNode("BookmarkButtonLabel")
     m.top.ObserveField("hasComments", FuncName(LayoutClusters))
     m.top.ObserveField("speedText", FuncName(LayoutClusters))
     m.top.ObserveField("bookmarkAvailable", FuncName(LayoutClusters))
@@ -64,13 +62,13 @@ function LayoutClusters() as void
     rightWidth = BUTTON_WIDTH
     buttonCount = m.buttons.Count()
     if m.top.hasChapters
-        rightWidth += BUTTON_SPACING + m.chaptersButton.width
+        rightWidth += BUTTON_SPACING + BUTTON_WIDTH
         buttonCount += 1
     end if
     m.commentsButton.visible = m.top.hasComments
     if m.top.hasComments
         m.commentsButton.translation = [rightWidth + BUTTON_SPACING, 0]
-        rightWidth += BUTTON_SPACING + m.commentsButton.width
+        rightWidth += BUTTON_SPACING + BUTTON_WIDTH
         buttonCount += 1
     end if
     m.speedLabel.text = m.top.speedText
@@ -89,7 +87,7 @@ function LayoutClusters() as void
     m.bookmarkButton.visible = m.top.bookmarkAvailable
     if m.bookmarkButton.visible
         m.bookmarkButton.translation = [rightWidth + BUTTON_SPACING, 0]
-        rightWidth += BUTTON_SPACING + m.bookmarkButton.width
+        rightWidth += BUTTON_SPACING + BUTTON_WIDTH
         buttonCount += 1
     end if
     m.rightCluster.translation = [TRACKBAR_RIGHT_X - rightWidth, ROW_Y]
@@ -115,6 +113,10 @@ function Repaint() as void
     ' Hide the row while a transport is active so it's out of the way during seeking. Chrome show/hide
     ' fades the parent group, so visible=true with a hidden parent stays unpainted.
     m.top.visible = (m.top.transportMode = TransportController.Mode.Idle)
+    m.focusLabel.visible = m.top.rowFocused
+    if m.top.rowFocused
+        m.focusLabel.text = FocusLabelFor(m.top.focusedIndex)
+    end if
 
     m.descriptionButton.visible = m.top.descriptionPreview <> ""
     m.descriptionHeading.visible = m.descriptionButton.visible
@@ -134,63 +136,115 @@ function Repaint() as void
         m.buttons[i].focused = m.top.rowFocused and i = m.top.focusedIndex
     end for
     if m.top.hasChapters and m.top.rowFocused and m.top.focusedIndex = m.buttons.Count()
-        m.chaptersButton.color = &hDDDDDDFF
-        m.chaptersLabel.color = &h262626FF
+        m.chaptersButton.focused = true
     else
-        m.chaptersButton.color = &h3C3C3CFF
-        m.chaptersLabel.color = &hDDDDDDFF
+        m.chaptersButton.focused = false
     end if
-    commentsIndex = m.buttons.Count()
+    commentsFocusIndex = m.buttons.Count()
     if m.top.hasChapters
-        commentsIndex += 1
+        commentsFocusIndex += 1
     end if
-    if m.top.hasComments and m.top.rowFocused and m.top.focusedIndex = commentsIndex
-        m.commentsButton.color = &hDDDDDDFF
-        m.commentsLabel.color = &h262626FF
+    if m.top.hasComments and m.top.rowFocused and m.top.focusedIndex = commentsFocusIndex
+        m.commentsButton.focused = true
     else
-        m.commentsButton.color = &h3C3C3CFF
-        m.commentsLabel.color = &hDDDDDDFF
+        m.commentsButton.focused = false
     end if
-    speedIndex = m.buttons.Count()
+    speedFocusIndex = m.buttons.Count()
     if m.top.hasChapters
-        speedIndex += 1
+        speedFocusIndex += 1
     end if
     if m.top.hasComments
-        speedIndex += 1
+        speedFocusIndex += 1
     end if
-    if m.speedButton.visible and m.top.rowFocused and m.top.focusedIndex = speedIndex
+    if m.speedButton.visible and m.top.rowFocused and m.top.focusedIndex = speedFocusIndex
         m.speedButton.color = &hDDDDDDFF
         m.speedLabel.color = &h262626FF
     else
         m.speedButton.color = &h3C3C3CFF
         m.speedLabel.color = &hDDDDDDFF
     end if
-    captionsIndex = m.buttons.Count()
+    captionsFocusIndex = m.buttons.Count()
     if m.top.hasChapters
-        captionsIndex += 1
+        captionsFocusIndex += 1
     end if
     if m.top.hasComments
-        captionsIndex += 1
+        captionsFocusIndex += 1
     end if
     if m.speedButton.visible
-        captionsIndex += 1
+        captionsFocusIndex += 1
     end if
-    if m.top.rowFocused and m.top.focusedIndex = captionsIndex
+    if m.top.rowFocused and m.top.focusedIndex = captionsFocusIndex
         m.captionsButton.color = &hDDDDDDFF
         m.captionsLabel.color = &h262626FF
     else
         m.captionsButton.color = &h3C3C3CFF
         m.captionsLabel.color = &hDDDDDDFF
     end if
-    bookmarkIndex = captionsIndex
+    bookmarkFocusIndex = captionsFocusIndex
     if m.captionsButton.visible
-        bookmarkIndex += 1
+        bookmarkFocusIndex += 1
     end if
-    if m.top.rowFocused and m.top.focusedIndex = bookmarkIndex
-        m.bookmarkButton.color = &hDDDDDDFF
-        m.bookmarkLabel.color = &h262626FF
+    if m.top.rowFocused and m.top.focusedIndex = bookmarkFocusIndex
+        m.bookmarkButton.focused = true
     else
-        m.bookmarkButton.color = &h3C3C3CFF
-        m.bookmarkLabel.color = &hDDDDDDFF
+        m.bookmarkButton.focused = false
     end if
+end function
+
+function FocusLabelFor(index as integer) as string
+    if m.top.hasChapters and index = PlayerCoordinatorLogic.PlayerButton.Chapters
+        return "Chapters"
+    end if
+    if m.top.hasComments and index = CommentsIndex()
+        return "Comments"
+    end if
+    if m.top.speedText <> "" and index = SpeedIndex()
+        return "Speed"
+    end if
+    if index = CaptionsIndex()
+        if m.top.captionsEnabled
+            return "Captions: On"
+        end if
+        return "Captions: Off"
+    end if
+    if index = BookmarkIndex()
+        if m.top.bookmarked
+            return "Remove bookmark"
+        end if
+        return "Bookmark"
+    end if
+    return ""
+end function
+
+function CommentsIndex() as integer
+    index = m.top.buttonCount - 1
+    if m.top.bookmarkAvailable
+        index -= 1
+    end if
+    index -= 1
+    if m.top.speedText <> ""
+        index -= 1
+    end if
+    return index
+end function
+
+function SpeedIndex() as integer
+    index = m.top.buttonCount - 1
+    if m.top.bookmarkAvailable
+        index -= 1
+    end if
+    index -= 1
+    return index
+end function
+
+function CaptionsIndex() as integer
+    index = SpeedIndex()
+    if m.top.speedText <> ""
+        index += 1
+    end if
+    return index
+end function
+
+function BookmarkIndex() as integer
+    return m.top.buttonCount - 1
 end function
