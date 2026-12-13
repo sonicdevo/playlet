@@ -13,7 +13,6 @@ function Init()
     ' Focus order MUST match PlayerCoordinatorLogic.PlayerButton (playPause=0, minimize=1).
     m.buttons = [
         m.top.findNode("PlayPauseButton")
-        m.top.findNode("MinimizeButton")
     ]
     m.descriptionHeading = m.top.findNode("DescriptionHeading")
     m.descriptionButton = m.top.findNode("DescriptionButton")
@@ -29,9 +28,11 @@ function Init()
     m.captionsButton = m.top.findNode("CaptionsButton")
     m.captionsLabel = m.top.findNode("CaptionsButtonLabel")
     m.bookmarkButton = m.top.findNode("BookmarkButton")
+    m.minimizeButton = m.top.findNode("MinimizeButton")
     m.top.ObserveField("hasComments", FuncName(LayoutClusters))
     m.top.ObserveField("speedText", FuncName(LayoutClusters))
     m.top.ObserveField("bookmarkAvailable", FuncName(LayoutClusters))
+    m.top.ObserveField("captionsAvailable", FuncName(LayoutClusters))
     LayoutClusters()
 
     for each field in ["transportMode", "rowFocused", "focusedIndex", "playing", "descriptionPreview", "captionsEnabled", "bookmarkAvailable", "bookmarked"]
@@ -71,7 +72,7 @@ function LayoutClusters() as void
     if m.speedButton.visible
         buttonCount += 1
     end if
-    m.captionsButton.visible = true
+    m.captionsButton.visible = m.top.captionsAvailable
     if m.captionsButton.visible
         buttonCount += 1
     end if
@@ -79,6 +80,7 @@ function LayoutClusters() as void
     if m.bookmarkButton.visible
         buttonCount += 1
     end if
+    buttonCount += 1 ' Minimize is always the final focusable control.
     LayoutButtons(m.rightCluster)
     rightWidth = ClusterWidth(m.rightCluster)
     m.rightCluster.translation = [TRACKBAR_RIGHT_X - rightWidth, ROW_Y]
@@ -181,10 +183,11 @@ function Repaint() as void
     else
         m.bookmarkButton.focused = false
     end if
+    m.minimizeButton.focused = m.top.rowFocused and m.top.focusedIndex = MinimizeIndex()
 end function
 
 function FocusLabelFor(index as integer) as string
-    if m.top.hasChapters and index = PlayerCoordinatorLogic.PlayerButton.Chapters
+    if m.top.hasChapters and index = ChaptersIndex()
         return "Chapters"
     end if
     if m.top.hasComments and index = CommentsIndex()
@@ -193,7 +196,7 @@ function FocusLabelFor(index as integer) as string
     if m.top.speedText <> "" and index = SpeedIndex()
         return "Speed"
     end if
-    if index = CaptionsIndex()
+    if m.top.captionsAvailable and index = CaptionsIndex()
         if m.top.captionsEnabled
             return "Captions: On"
         end if
@@ -213,30 +216,37 @@ function CommentsIndex() as integer
 end function
 
 function SpeedIndex() as integer
-    index = CaptionsIndex() + 1
-    if m.top.hasChapters
+    index = CaptionsIndex()
+    if m.top.captionsAvailable
         index += 1
     end if
     return index
 end function
 
 function CaptionsIndex() as integer
-    index = CommentsIndex()
-    if m.top.hasComments
+    index = BookmarkIndex()
+    if m.top.bookmarkAvailable
         index += 1
     end if
     return index
 end function
 
 function BookmarkIndex() as integer
-    index = SpeedIndex()
-    if m.top.speedText <> ""
+    index = ChaptersIndex()
+    if m.top.hasChapters
         index += 1
     end if
     return index
 end function
 
+function MinimizeIndex() as integer
+    return m.top.buttonCount - 1
+end function
+
 function ChaptersIndex() as integer
-    index = CaptionsIndex() + 1
+    index = CommentsIndex()
+    if m.top.hasComments
+        index += 1
+    end if
     return index
 end function

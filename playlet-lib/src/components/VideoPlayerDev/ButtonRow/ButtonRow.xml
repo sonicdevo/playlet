@@ -22,6 +22,7 @@
         <field id="hasComments" type="boolean" value="false" />
         <field id="hasChapters" type="boolean" value="false" />
         <field id="captionsEnabled" type="boolean" value="false" />
+        <field id="captionsAvailable" type="boolean" value="false" />
         <field id="bookmarkAvailable" type="boolean" value="false" />
         <field id="bookmarked" type="boolean" value="false" />
         <field id="buttonCount" type="integer" value="0" /> <!-- read-only: set in Init from m.buttons -->
@@ -48,18 +49,18 @@
         <Group id="RightCluster">
             <VideoPlayerButton id="CommentsButton"
                 iconUri="pkg:/images/icons/player/comments.png" iconSize="29" visible="false" />
+            <VideoPlayerButton id="ChaptersButton"
+                iconUri="pkg:/images/icons/player/chapters.png" iconSize="29" visible="false" />
+            <VideoPlayerButton id="BookmarkButton"
+                iconUri="pkg:/images/icons/player/bookmark.png" iconSize="29" visible="false" />
             <Rectangle id="CaptionsButton" width="58" height="42" color="0x3C3C3CFF" visible="false">
                 <Label id="CaptionsButtonLabel" text="CC" width="58" height="42"
                     font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
             </Rectangle>
-            <VideoPlayerButton id="ChaptersButton"
-                iconUri="pkg:/images/icons/player/chapters.png" iconSize="29" visible="false" />
             <Rectangle id="SpeedButton" width="120" height="42" color="0x3C3C3CFF" visible="false">
                 <Label id="SpeedButtonLabel" width="120" height="42"
                     font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
             </Rectangle>
-            <VideoPlayerButton id="BookmarkButton"
-                iconUri="pkg:/images/icons/player/bookmark.png" iconSize="29" visible="false" />
             <VideoPlayerButton id="MinimizeButton"
                 iconUri="pkg:/images/icons/player/minimize.png" />
         </Group>

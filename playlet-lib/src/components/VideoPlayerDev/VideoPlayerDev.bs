@@ -202,6 +202,7 @@ function OnNodeReady()
         m.bookmarksService.ObserveFieldScoped("contentChange", FuncName(SyncBookmarkShortcut))
     end if
     SyncCaptionShortcut()
+    m.buttonRow.captionsAvailable = true
     SyncBookmarkShortcut()
     if m.top.HasField("playbackSpeed")
         m.top.ObserveField("playbackSpeed", FuncName(SyncSpeedButton))
@@ -684,7 +685,7 @@ end function
 function ActivateButton(index as integer) as void
     if index = PlayerCoordinatorLogic.PlayerButton.PlayPause
         TogglePlayPause()
-    else if index = PlayerCoordinatorLogic.PlayerButton.Minimize
+    else if index = MinimizeButtonIndex()
         MinimizeReset()
         VideoQueueUtils.ToggleVideoPictureInPicture(m.videoQueue)
     else if index = PlayerCoordinatorLogic.PlayerButton.Description
@@ -702,9 +703,9 @@ function ActivateButton(index as integer) as void
         end if
         m.autoHide.control = "stop"
         m.commentsPanel.CallFunc("Open", m.top.content.videoId, m.jobQueue, instance)
-    else if index = ChaptersButtonIndex()
+    else if m.buttonRow.hasChapters and index = ChaptersButtonIndex()
         OpenChapterPanel()
-    else if index = CaptionsButtonIndex()
+    else if m.buttonRow.captionsAvailable and index = CaptionsButtonIndex()
         ToggleCaptionsShortcut()
     else if index = BookmarkButtonIndex()
         ToggleBookmarkShortcut()
@@ -713,18 +714,34 @@ function ActivateButton(index as integer) as void
 end function
 
 function CommentsButtonIndex() as integer
-    return 2
+    return 1
 end function
 
 function SpeedButtonIndex() as integer
-    index = CaptionsButtonIndex() + 1
-    if m.buttonRow.hasChapters
+    index = CaptionsButtonIndex()
+    if m.buttonRow.captionsAvailable
         index += 1
     end if
     return index
 end function
 
 function CaptionsButtonIndex() as integer
+    index = BookmarkButtonIndex()
+    if m.buttonRow.bookmarkAvailable
+        index += 1
+    end if
+    return index
+end function
+
+function BookmarkButtonIndex() as integer
+    index = ChaptersButtonIndex()
+    if m.buttonRow.hasChapters
+        index += 1
+    end if
+    return index
+end function
+
+function ChaptersButtonIndex() as integer
     index = CommentsButtonIndex()
     if m.buttonRow.hasComments
         index += 1
@@ -732,16 +749,8 @@ function CaptionsButtonIndex() as integer
     return index
 end function
 
-function BookmarkButtonIndex() as integer
-    index = SpeedButtonIndex()
-    if m.buttonRow.speedText <> ""
-        index += 1
-    end if
-    return index
-end function
-
-function ChaptersButtonIndex() as integer
-    return CaptionsButtonIndex() + 1
+function MinimizeButtonIndex() as integer
+    return m.buttonRow.buttonCount - 1
 end function
 
 function ToggleCaptionsShortcut() as void
@@ -804,7 +813,11 @@ function SyncSpeedButton() as void
         if rate <= 0
             rate = 1.0
         end if
-        speedText = Tr(Locale.VideoPlayer.SpeedValue).Replace("%1", Str(rate).Trim() + "×")
+        rateText = Str(rate).Trim()
+        if rate = Int(rate)
+            rateText = Str(Int(rate)).Trim()
+        end if
+        speedText = rateText + "x"
     end if
     m.buttonRow.speedText = speedText
 end function
