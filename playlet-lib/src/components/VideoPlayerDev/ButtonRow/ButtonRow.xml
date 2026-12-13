@@ -57,8 +57,8 @@
                 <Label id="CaptionsButtonLabel" text="CC" width="46" height="42"
                     font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
             </Rectangle>
-            <Rectangle id="SpeedButton" width="68" height="42" color="0x3C3C3CFF" visible="false">
-                <Label id="SpeedButtonLabel" width="68" height="42"
+            <Rectangle id="SpeedButton" width="48" height="42" color="0x3C3C3CFF" visible="false">
+                <Label id="SpeedButtonLabel" width="48" height="42"
                     font="font:SmallestSystemFont" horizAlign="center" vertAlign="center" color="0xDDDDDDFF" />
             </Rectangle>
             <VideoPlayerButton id="MinimizeButton"
